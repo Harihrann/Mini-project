@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.streamlit/
+*.pt
+# Keep generated metrics/plots if you want to publish the demo run.
