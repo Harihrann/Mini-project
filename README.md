@@ -1,140 +1,162 @@
-# Glioma-Multimodal-Fusion---Attention-Based-Classification-of-Brain-Tumor-Subtypes
+# Attention-Based Multimodal Fusion for Glioma Subtype Classification
 
-A Python-based deep learning framework for automated glioma subtype classification using attention-based multimodal fusion of histopathological whole-slide image patches and structured clinical data. Evaluates cross-modal attention mechanisms against single-modality baselines and investigates model compression for edge-device deployment.
+![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-EE4C2C?logo=pytorch&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-demo-FF4B4B?logo=streamlit&logoColor=white)
+![Data](https://img.shields.io/badge/data-synthetic%20only-orange)
 
-**Glioma Multimodal Fusion: Attention-Based Integration of Histopathological Images and Clinical Data for Subtype Classification**
+Fusing histopathology image patches with clinical data using modality-level attention, written in PyTorch with a Streamlit demo.
 
-* **Research Area:** Artificial Intelligence in Healthcare, Medical Image Analysis, Multimodal Deep Learning, Edge AI
-* **Institution:** Saveetha Engineering College, Chennai, Tamil Nadu, India
-* **Student:** Hariharan S (B.E. Computer Science and Engineering)
-* **Project Guide:** *[Insert Project Guide Name, Designation, Department of CSE]*
+Mini Project (19AI701), Team 314, Department of Computer Science and Engineering, Saveetha Engineering College, Chennai.
 
----
+> **Research demonstration only.** The model is trained and tested on **procedurally generated synthetic data**, not patient data. It is not a medical device and must not be used for diagnosis or treatment decisions.
 
-## 1. Overview
-Accurate classification of glioma subtypes (such as Astrocytoma, Oligodendroglioma, and Glioblastoma) is critical for prognosis estimation and personalized neuro-oncology treatment planning. In clinical practice, pathologists rely on both microscopic tissue morphology from histopathological slides and patient clinical/molecular profiles.
+## Contents
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Results](#results)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Limitations](#limitations)
+- [Future work](#future-work)
+- [Contributors](#contributors)
+- [References](#references)
 
-Single-modality AI models often overlook complementary diagnostic cues present across imaging and tabular clinical records. **Glioma Multimodal Fusion** proposes a software-based deep learning framework that integrates histopathological image features with structured clinical variables using attention-based fusion mechanisms, while also evaluating model efficiency for resource-constrained edge-device deployment.
+## Overview
+Tissue slides show how cells look and are arranged, but not details such as age or molecular markers. This project combines both sources and lets an attention layer decide how much weight each one gets.
 
-## 2. Problem Statement
-Unimodal classification models relying solely on histopathology images or tabular clinical data frequently suffer from diagnostic ambiguity across overlapping glioma grades and subtypes. Furthermore, naive feature concatenation treats all modalities equally, failing to capture complex cross-modal interactions or handle noisy inputs.
+The current prototype is a **binary** classifier with two demonstration classes, *LGG-like* (lower-grade glioma) and *GBM-like* (glioblastoma).
 
-This research investigates how attention-based multimodal fusion improves subtype classification performance over single-modality baselines and examines the trade-offs between predictive accuracy and computational footprint for edge inference.
-
-## 3. Research Objectives
-- Study the diagnostic contribution of histopathological image features versus structured clinical variables in glioma subtype classification.
-- Develop a modular preprocessing and feature-extraction pipeline for whole-slide image (WSI) patches and tabular clinical records.
-- Design and implement an attention-based multimodal fusion architecture (e.g., Cross-Modal Attention / Gated Attention Fusion).
-- Benchmark the multimodal architecture against image-only and clinical-only baseline models.
-- Evaluate classification performance using standard medical AI metrics (Accuracy, Precision, Recall, F1-score, and ROC-AUC).
-- Investigate model optimization and quantization techniques for lightweight edge-device integration.
-
-## 4. Proposed Methodology
-The proposed framework consists of the following stages:
-1. **Data Preprocessing:** Patch extraction, stain normalization, and augmentation for histopathology images; missing-value imputation, encoding, and scaling for clinical data.
-2. **Unimodal Feature Extraction:** Extract visual embeddings using a CNN/Vision backbone (e.g., ResNet / EfficientNet) and tabular representations using a Multi-Layer Perceptron (MLP).
-3. **Attention-Based Multimodal Fusion:** Align and weight visual and clinical embeddings dynamically using an attention mechanism to emphasize diagnostically relevant features.
-4. **Classification Head:** Predict glioma subtypes via a fully connected classification layer with Softmax probabilities.
-5. **Edge Optimization & Evaluation:** Benchmark inference latency, memory footprint, and classification metrics across unimodal, naive-fusion, and attention-fusion configurations.
-
-## 5. System Architecture
-```text
-   Histopathology Patches               Clinical / Tabular Data
-             |                                     |
-             v                                     v
-    CNN / Vision Backbone                    Tabular MLP
-    (Visual Embeddings)                 (Clinical Embeddings)
-             |                                     |
-             +------------------+------------------+
-                                |
-                                v
-               Attention-Based Multimodal Fusion
-               (Cross-Modal / Gated Attention)
-                                |
-                                v
-                     Classification Head
-                                |
-                                v
-               Glioma Subtype Prediction
-                                |
-                                v
-           Metrics Logging & Edge Profiling
+## Architecture
+```mermaid
+flowchart TD
+    A["Image patch (3 x 64 x 64)"] --> B["CNN encoder: 16, 32, 64 filters"]
+    C["5 clinical values"] --> D["MLP encoder: 32, 64 units"]
+    B -->|64 features| E["Attention: softmax over 2 modalities"]
+    D -->|64 features| E
+    E --> F["Weighted sum: α·image + β·clinical"]
+    F --> G["Classifier"]
+    G --> H["LGG-like / GBM-like"]
 ```
 
-## 6. Technology Stack
-| Technology | Purpose |
-| :--- | :--- |
-| **Python** | Core programming and pipeline development |
-| **PyTorch** | Deep learning model architecture, attention modules, and training |
-| **Torchvision / timm** | Pretrained CNN backbones and medical image transformations |
-| **NumPy & Pandas** | Tabular clinical data preprocessing and numerical operations |
-| **Scikit-learn** | Data splitting, feature scaling, and evaluation metric computation |
-| **OpenCV / Pillow** | Histopathology patch loading and image processing |
-| **Matplotlib / Seaborn** | Confusion matrices, ROC curves, and attention heatmaps |
-| **ONNX / PyTorch Quantization** | Edge-device model export and latency profiling |
-| **Git & GitHub** | Version control and collaborative repository management |
+The two feature vectors are concatenated and scored, and a softmax gives the weights:
 
-## 7. Experimental Evaluation
-The research compares four model configurations:
-- **Image-Only Baseline:** CNN classifier trained exclusively on histopathological patches.
-- **Clinical-Only Baseline:** MLP classifier trained exclusively on structured clinical features.
-- **Early/Concatenation Fusion:** Baseline multimodal model using simple feature concatenation.
-- **Proposed Attention Fusion Model:** Multimodal architecture utilizing attention-weighted cross-modal integration.
+```
+[α, β] = softmax(s([F_image ; F_clinical]))
+F_fused = α · F_image + β · F_clinical
+```
 
-### Evaluation Metrics
-- Classification Accuracy
-- Macro & Weighted Precision
-- Macro & Weighted Recall (Sensitivity)
-- F1-Score
-- Area Under the ROC Curve (AUC-ROC)
-- Model Size (MB) & Edge Inference Latency (ms)
+### Clinical inputs
+The order matters. All values are standardised using the training-set mean and standard deviation.
 
-All experimental results are logged systematically with reproducible seeds, configuration files, confusion matrices, and comparative plots.
+| # | Feature | Values |
+|---|---|---|
+| 1 | `age_years` | 18 to 85 |
+| 2 | `idh_mutation_status` | 1 mutated, 0 wild-type |
+| 3 | `atrx_loss_status` | 1 present, 0 absent |
+| 4 | `mgmt_methylation_status` | 1 methylated, 0 unmethylated |
+| 5 | `necrosis_score` | 0.0 to 1.0 |
 
-## 8. Research Resources
-The following publicly available datasets and frameworks provide technical foundations for this research:
+In the app, *Unknown* is encoded as 0.5.
 
-| Resource | Link |
-| :--- | :--- |
-| The Cancer Genome Atlas (TCGA) | https://portal.gdc.cancer.gov/ |
-| PyTorch | https://pytorch.org/ |
-| MONAI (Medical Open Network for AI) | https://monai.io/ |
-| Scikit-learn | https://scikit-learn.org/ |
-| PyTorch Image Models (`timm`) | https://github.com/huggingface/pytorch-image-models |
-| ONNX Runtime | https://onnxruntime.ai/ |
+## Getting started
+You need Python 3.9 or newer. No GPU is required.
 
-These resources are utilized for academic research, benchmarking, and comparative experimentation.
+```bash
+git clone https://github.com/Harihrann/Mini-project.git
+cd Mini-project
 
-## 9. Repository Structure
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+python train_demo_model.py         # train and evaluate
+streamlit run app.py               # open the demo
+```
+
+Run the training script first. It creates `glioma_attention_demo.pt`, which the app loads and which is not committed to Git.
+
+## Results
+| Setting | Value |
+|---|---|
+| Samples | 800 synthetic (640 train, 160 test, stratified) |
+| Optimiser | Adam, learning rate 0.001 |
+| Loss | Binary cross-entropy with logits |
+| Batch size / epochs | 32 / 10 |
+| Seed | 42 |
+
+| Accuracy | Precision | Recall | F1-score | ROC-AUC |
+|---|---|---|---|---|
+| 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+
+**These scores do not indicate diagnostic performance.** The synthetic classes are easy to separate, so the scores only show that the pipeline runs end to end.
+
+### How much each modality contributes
+| Check on the 160 test samples | Result |
+|---|---|
+| Mean attention weight, image | 0.997 |
+| Mean attention weight, clinical | 0.003 |
+| Accuracy with clinical values set to the training mean | 1.00 |
+| Accuracy with the image set to all zeros | 0.50 (chance) |
+
+The model relies on the image and effectively ignores the clinical branch. This run therefore does **not** show that fusion is better than using images alone.
+
+| Training loss | Confusion matrix | ROC curve |
+|---|---|---|
+| ![Training loss](outputs/training_loss.png) | ![Confusion matrix](outputs/confusion_matrix.png) | ![ROC curve](outputs/roc_curve.png) |
+
+## Project structure
 ```text
-Glioma-Multimodal-Fusion/
-├── docs/               # Project reports, architecture diagrams, and presentation slides
-├── research/           # Literature survey notes and reference papers
-├── data/               # Sample patches, metadata schemas, and preprocessing scripts
-├── models/             # Unimodal encoders, attention fusion modules, and checkpoints
-├── src/                # Training loops, evaluation pipelines, and edge export scripts
-├── experiments/        # Hyperparameter configs and ablation study logs
-├── tests/              # Unit tests for data loaders and tensor shapes
-├── outputs/            # Confusion matrices, ROC curves, and attention visualizations
-├── notebooks/          # Exploratory data analysis (EDA) and prototype notebooks
-├── README.md
+Mini-project/
+├── app.py                  # Streamlit demo
+├── train_demo_model.py     # Training and evaluation
 ├── requirements.txt
-└── LICENSE
+├── src/
+│   ├── data.py             # Synthetic data generator and Dataset
+│   └── model.py            # CNN encoder, clinical MLP, attention fusion
+├── tests/
+│   └── test_pipeline.py    # Data, shape and input-validation tests
+├── data/README.md          # Data policy
+└── outputs/                # Metrics and plots from the demo run
 ```
 
-## 10. Current Research Status
-**Research Stage:** Architecture design, multimodal fusion experimentation, and evaluation pipeline development.  
+## Testing
+```bash
+pip install pytest
+python -m pytest
+```
 
-Current efforts focus on validating attention-based fusion performance on paired histopathological and clinical records, followed by benchmarking lightweight quantized variants for edge deployment.
+## Limitations
+- Synthetic data only, with no real histopathology or patient records.
+- Two classes, not a full subtype classification (astrocytoma, oligodendroglioma, glioblastoma).
+- No image-only, clinical-only or concatenation baselines yet.
+- Small patch-level CNN, with no pretrained backbone, stain normalisation, augmentation or whole-slide processing.
+- No edge optimisation or latency benchmarking.
 
-## 11. Expected Research Contribution
-The intended contribution is a reproducible multimodal deep learning framework that demonstrates the diagnostic advantage of attention-guided feature integration over unimodal baselines for glioma subtyping, alongside practical insights into balancing classification accuracy and computational efficiency for edge-device clinical decision support.
+## Future work
+1. Validate on real, paired data such as [TCGA](https://portal.gdc.cancer.gov/), split by patient.
+2. Add image-only, clinical-only and concatenation baselines.
+3. Improve the fusion so the clinical branch is not ignored (for example, gated or cross-modal attention, or modality dropout).
+4. Extend to more subtypes and molecular markers such as 1p/19q codeletion.
+5. Try transformer or pretrained image backbones.
+6. Add explainability overlays.
+7. Quantise and export the model (ONNX) for edge devices.
 
-## 12. Future Scope
-- Integration of genomic/molecular biomarkers (e.g., IDH mutation, 1p/19q codeletion status).
-- Whole-Slide Image (WSI) multi-instance learning (MIL) at gigapixel resolution.
-- Explainable AI (XAI) spatial attention overlays for pathologist interpretability.
-- Deployment and real-time benchmarking on physical edge hardware (e.g., NVIDIA Jetson / Raspberry Pi).
+## Contributors
+| Name | Details |
+|---|---|
+| Hariharan S ([@Harihrann](https://github.com/Harihrann)) | B.E. Computer Science and Engineering |
+| Kevin P | B.E. Computer Science and Engineering, Reg. No. 212224040159 |
 
-## 13. Academic Disclaimer
-This project is an academic research and software simulation initiative developed for educational purposes. It is not a clinically certified or regulatory-approved medical diagnostic device. All public datasets and open-source libraries are acknowledged through their respective repositories and citations.
+**Project guide:** Silambarasi C, Assistant Professor, Department of AIML
+
+## References
+1. S. Shirae et al., "Multimodal ensemble fusion deep learning using histopathological images and clinical data for glioma subtype classification," *IEEE Access*, vol. 13, 2025.
+2. A. Yonekura et al., "Improving the generalization of disease stage classification with deep CNN for glioma histopathological images," *IEEE BIBM*, 2017.
+3. K. Fukuma et al., "Feature extraction and disease stage classification for glioma histopathology images," *IEEE HealthCom*, 2015.
+4. M. Abdar et al., "Hercules: Deep hierarchical attentive multilevel fusion model with uncertainty quantification for medical image classification," *IEEE Trans. Industrial Informatics*, vol. 19, no. 1, 2023.
+5. P. Mobadersany et al., "Predicting cancer outcomes from histology and genomics using convolutional networks," *PNAS*, vol. 115, no. 13, 2018.
+6. R. J. Chen et al., "Pathomic Fusion," *IEEE Trans. Medical Imaging*, vol. 41, no. 4, 2022.
+7. M. Ilse, J. M. Tomczak, and M. Welling, "Attention-based deep multiple instance learning," *ICML*, 2018.
+8. M. G. Ertosun and D. L. Rubin, "Automated grading of gliomas using deep learning in digital pathology images," *AMIA Annual Symposium*, 2015.
